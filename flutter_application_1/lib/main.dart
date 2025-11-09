@@ -1,134 +1,229 @@
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+void main() => runApp(const MyApp());
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
-
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Language Translator',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueAccent),
+        useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Language Translator'),
+      home: const TranslatorHomePage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  final String title;
+/// 🌐 Home Page (Language Selection + Input)
+class TranslatorHomePage extends StatefulWidget {
+  const TranslatorHomePage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<TranslatorHomePage> createState() => _TranslatorHomePageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  String _inputText = '';
-  String _translatedText = '';
-  String _sourceLanguage = 'English';
-  String _targetLanguage = 'Spanish';
+class _TranslatorHomePageState extends State<TranslatorHomePage> {
+  final TextEditingController _textController = TextEditingController();
+  String _fromLang = "English";
+  String _toLang = "Spanish";
 
-  final List<String> _languages = ['English', 'Spanish', 'French', 'German'];
+  final List<String> languages = [
+    "English",
+    "Spanish",
+    "French",
+    "German",
+    "Hindi",
+    "Tamil",
+    "Telugu",
+    "Chinese",
+  ];
 
-  void _translate() {
-    setState(() {
-      // Mock translation: just reverse the text for demonstration
-      _translatedText = _inputText.split('').reversed.join('');
-    });
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Language Translator 🌍"),
+        backgroundColor: scheme.primary,
+        foregroundColor: Colors.white,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: ListView(
+          children: [
+            const SizedBox(height: 10),
+            const Text(
+              "Instant Language Translation",
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 30),
+
+            /// From Language Dropdown
+            DropdownButtonFormField<String>(
+              decoration: const InputDecoration(
+                labelText: "Translate From",
+                border: OutlineInputBorder(),
+              ),
+              value: _fromLang,
+              items: languages
+                  .map((lang) =>
+                      DropdownMenuItem(value: lang, child: Text(lang)))
+                  .toList(),
+              onChanged: (value) => setState(() => _fromLang = value!),
+            ),
+            const SizedBox(height: 16),
+
+            /// To Language Dropdown
+            DropdownButtonFormField<String>(
+              decoration: const InputDecoration(
+                labelText: "Translate To",
+                border: OutlineInputBorder(),
+              ),
+              value: _toLang,
+              items: languages
+                  .map((lang) =>
+                      DropdownMenuItem(value: lang, child: Text(lang)))
+                  .toList(),
+              onChanged: (value) => setState(() => _toLang = value!),
+            ),
+            const SizedBox(height: 20),
+
+            /// Input Text
+            TextField(
+              controller: _textController,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: "Enter text to translate",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 30),
+
+            /// Translate Button
+            FilledButton.icon(
+              onPressed: () {
+                if (_textController.text.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                        content: Text("Please enter text to translate.")),
+                  );
+                  return;
+                }
+
+                // Navigate to Result Page
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => TranslationResultPage(
+                      fromLang: _fromLang,
+                      toLang: _toLang,
+                      originalText: _textController.text,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.translate),
+              label: const Text("Translate"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 📄 Result Page (Shows translated text)
+class TranslationResultPage extends StatefulWidget {
+  final String fromLang;
+  final String toLang;
+  final String originalText;
+
+  const TranslationResultPage({
+    super.key,
+    required this.fromLang,
+    required this.toLang,
+    required this.originalText,
+  });
+
+  @override
+  State<TranslationResultPage> createState() => _TranslationResultPageState();
+}
+
+class _TranslationResultPageState extends State<TranslationResultPage> {
+  final TextEditingController _translationController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+
+    // For demo, fake translation
+    _translationController.text =
+        "Translated '${widget.originalText}' from ${widget.fromLang} to ${widget.toLang}.";
   }
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(widget.title),
+        title: const Text("Translation Result"),
+        backgroundColor: scheme.primary,
+        foregroundColor: Colors.white,
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            TextField(
-              decoration: const InputDecoration(
-                labelText: 'Enter text to translate',
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (value) {
-                setState(() {
-                  _inputText = value;
-                });
-              },
+        padding: const EdgeInsets.all(20),
+        child: ListView(
+          children: [
+            const SizedBox(height: 10),
+            Text(
+              "From: ${widget.fromLang} → To: ${widget.toLang}",
+              style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.blueAccent),
+              textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16.0),
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: _sourceLanguage,
-                    decoration: const InputDecoration(
-                      labelText: 'From',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: _languages.map((String language) {
-                      return DropdownMenuItem<String>(
-                        value: language,
-                        child: Text(language),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _sourceLanguage = newValue!;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 16.0),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: _targetLanguage,
-                    decoration: const InputDecoration(
-                      labelText: 'To',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: _languages.map((String language) {
-                      return DropdownMenuItem<String>(
-                        value: language,
-                        child: Text(language),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _targetLanguage = newValue!;
-                      });
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16.0),
-            ElevatedButton(
-              onPressed: _translate,
-              child: const Text('Translate'),
-            ),
-            const SizedBox(height: 16.0),
+            const SizedBox(height: 20),
+
+            /// Original text
             Container(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey),
-                borderRadius: BorderRadius.circular(8.0),
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                _translatedText.isEmpty ? 'Translated text will appear here' : _translatedText,
-                style: Theme.of(context).textTheme.bodyLarge,
+                widget.originalText,
+                style: const TextStyle(fontSize: 16),
               ),
+            ),
+            const SizedBox(height: 20),
+
+            /// Translated Text (Editable)
+            TextField(
+              controller: _translationController,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: "Translated Text",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 30),
+
+            /// Add Another Translation
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              icon: const Icon(Icons.add),
+              label: const Text("Add Another Translation"),
             ),
           ],
         ),
